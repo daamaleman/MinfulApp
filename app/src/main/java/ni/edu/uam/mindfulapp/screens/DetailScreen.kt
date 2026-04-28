@@ -51,17 +51,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
 import ni.edu.uam.mindfulapp.model.sampleSessions
 import ni.edu.uam.mindfulapp.navigation.Screen
-import ni.edu.uam.mindfulapp.ui.theme.DarkBg
-import ni.edu.uam.mindfulapp.ui.theme.DarkCard
-import ni.edu.uam.mindfulapp.ui.theme.GreenAccent
-import ni.edu.uam.mindfulapp.ui.theme.Purple500
-import ni.edu.uam.mindfulapp.ui.theme.Purple700
-import ni.edu.uam.mindfulapp.ui.theme.TextMuted
-import ni.edu.uam.mindfulapp.ui.theme.TextPrimary
-import ni.edu.uam.mindfulapp.ui.theme.TextSecondary
+import ni.edu.uam.mindfulapp.ui.theme.*
 import kotlin.random.Random
 
 @Composable
@@ -346,5 +341,13 @@ private fun GradientPrimaryButton(text: String, onClick: () -> Unit) {
     }
 }
 
-
-
+@Preview(showBackground = true)
+@Composable
+fun DetailScreenPreview() {
+    ni.edu.uam.mindfulapp.ui.theme.MindfulTheme {
+        DetailScreen(
+            navController = rememberNavController(),
+            sessionId = "calma"
+        )
+    }
+}

@@ -45,20 +45,24 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
+import ni.edu.uam.mindfulapp.components.StatCard
 import ni.edu.uam.mindfulapp.components.SessionCard
+import ni.edu.uam.mindfulapp.components.UserAvatar
 import ni.edu.uam.mindfulapp.navigation.Screen
 import ni.edu.uam.mindfulapp.model.sampleSessions
-import ni.edu.uam.mindfulapp.ui.theme.DarkBg
-import ni.edu.uam.mindfulapp.ui.theme.DarkCard
-import ni.edu.uam.mindfulapp.ui.theme.Purple500
-import ni.edu.uam.mindfulapp.ui.theme.Purple700
-import ni.edu.uam.mindfulapp.ui.theme.TextMuted
-import ni.edu.uam.mindfulapp.ui.theme.TextPrimary
-import ni.edu.uam.mindfulapp.ui.theme.TextSecondary
+import ni.edu.uam.mindfulapp.model.UserProfile
+import ni.edu.uam.mindfulapp.ui.theme.*
 
 @Composable
-fun HomeScreen(navController: NavController) {
+fun HomeScreen(
+    navController: NavController,
+    currentUserName: String,
+    currentAvatarPath: String?
+) {
+    val profile = UserProfile(name = currentUserName.ifBlank { "Alex Rivera" }, email = "")
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
     val alpha by animateFloatAsState(
@@ -83,8 +87,26 @@ fun HomeScreen(navController: NavController) {
             .alpha(alpha),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        HomeTopBar()
+        HomeTopBar(name = profile.name, avatarPath = currentAvatarPath)
         StreakCard()
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Estadísticas del día",
+                color = TextSecondary,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.6.sp
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(modifier = Modifier.weight(1f)) { StatCard(value = "12", label = "Minutos") }
+                Box(modifier = Modifier.weight(1f)) { StatCard(value = "4", label = "Sesiones") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(modifier = Modifier.weight(1f)) { StatCard(value = "68%", label = "Objetivo") }
+                Box(modifier = Modifier.weight(1f)) { StatCard(value = "8.2h", label = "Total") }
+            }
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -179,9 +201,7 @@ fun HomeScreen(navController: NavController) {
 }
 
 @Composable
-private fun HomeTopBar() {
-    val gradient = Brush.linearGradient(listOf(Purple500, Purple700))
-
+private fun HomeTopBar(name: String, avatarPath: String?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -196,28 +216,14 @@ private fun HomeTopBar() {
                 letterSpacing = 1.4.sp
             )
             Text(
-                text = "Alex Rivera",
+                text = name,
                 color = TextPrimary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold
             )
         }
 
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .shadow(10.dp, CircleShape)
-                .clip(CircleShape)
-                .background(gradient),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "A",
-                color = TextPrimary,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
+        UserAvatar(avatarPath = avatarPath, name = name, modifier = Modifier.size(44.dp), sizeDp = 44)
     }
 }
 
@@ -277,4 +283,14 @@ private fun StreakCard() {
     }
 }
 
-
+@Preview(showBackground = true)
+@Composable
+fun HomeScreenPreview() {
+    MindfulTheme {
+        HomeScreen(
+            navController = rememberNavController(),
+            currentUserName = "Alex Rivera",
+            currentAvatarPath = null
+        )
+    }
+}

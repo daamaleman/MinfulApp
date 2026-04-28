@@ -1,45 +1,46 @@
 package ni.edu.uam.mindfulapp.ui.theme
 
+import android.app.Activity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
     primary = Purple500,
-    onPrimary = TextPrimary,
-    primaryContainer = Purple700,
-    secondary = GreenAccent,
-    onSecondary = DarkBg,
+    secondary = Purple700,
+    tertiary = GreenAccent,
     background = DarkBg,
-    onBackground = TextPrimary,
     surface = DarkSurface,
+    onPrimary = TextPrimary,
+    onSecondary = TextPrimary,
+    onTertiary = DarkBg,
+    onBackground = TextPrimary,
     onSurface = TextPrimary,
-    surfaceVariant = DarkCard,
-    onSurfaceVariant = TextSecondary,
-    tertiary = RedAccent,
-    onTertiary = TextPrimary
-)
-
-private val MindfulShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp)
 )
 
 @Composable
-fun MindfulTheme(content: @Composable () -> Unit) {
+fun MindfulTheme(
+    darkTheme: Boolean = true, // Force Dark Theme
+    content: @Composable () -> Unit
+) {
+    val colorScheme = DarkColorScheme
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as Activity).window
+            window.statusBarColor = colorScheme.background.toArgb()
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+        }
+    }
+
     MaterialTheme(
-        colorScheme = DarkColorScheme,
+        colorScheme = colorScheme,
         typography = Typography,
-        shapes = MindfulShapes,
         content = content
     )
-}
-
-@Composable
-fun MindfulAppTheme(content: @Composable () -> Unit) {
-    MindfulTheme(content)
 }

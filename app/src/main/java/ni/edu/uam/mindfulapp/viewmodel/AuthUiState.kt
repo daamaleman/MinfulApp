@@ -1,14 +1,13 @@
 package ni.edu.uam.mindfulapp.viewmodel
 
+import ni.edu.uam.mindfulapp.model.UserAccount
+
 data class AuthUiState(
     val isCheckingSession: Boolean = true,
+    val isBusy: Boolean = false,
     val isLoggedIn: Boolean = false,
-    val displayName: String = "Alex Rivera",
-    val email: String = "",
-    val password: String = "",
-    val emailError: String? = null,
-    val passwordError: String? = null,
+    val currentUser: UserAccount? = null,
     val generalError: String? = null,
-    val isSubmitting: Boolean = false
+    val successMessage: String? = null
 )
 

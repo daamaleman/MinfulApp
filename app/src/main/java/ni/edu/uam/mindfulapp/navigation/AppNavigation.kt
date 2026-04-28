@@ -30,6 +30,7 @@ import ni.edu.uam.mindfulapp.components.BottomNavBar
 import ni.edu.uam.mindfulapp.screens.DetailScreen
 import ni.edu.uam.mindfulapp.screens.HomeScreen
 import ni.edu.uam.mindfulapp.screens.auth.LoginScreen
+import ni.edu.uam.mindfulapp.screens.auth.RegisterScreen
 import ni.edu.uam.mindfulapp.screens.ProfileScreen
 import ni.edu.uam.mindfulapp.ui.theme.DarkBg
 import ni.edu.uam.mindfulapp.ui.theme.Purple500
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.sp
 
 sealed class Screen(val route: String) {
     object Login : Screen("login")
+    object Register : Screen("register")
     object Home : Screen("home")
     object Detail : Screen("detail/{sessionId}") {
         fun createRoute(sessionId: String) = "detail/$sessionId"
@@ -58,12 +60,17 @@ fun AppNavigation() {
 
     when {
         authState.isCheckingSession -> LoadingScreen()
-        authState.isLoggedIn -> MainNavigation(onLogout = authViewModel::logout)
-        else -> LoginScreen(
+        authState.isLoggedIn -> MainNavigation(
+            currentUserName = authState.currentUser?.name.orEmpty(),
+            currentAvatarPath = authState.currentUser?.avatarPath,
+            currentUser = authState.currentUser,
+            onLogout = authViewModel::logout,
+            onUpdateProfile = authViewModel::updateProfile
+        )
+        else -> AuthNavigation(
             state = authState,
-            onEmailChange = authViewModel::onEmailChange,
-            onPasswordChange = authViewModel::onPasswordChange,
-            onLogin = authViewModel::submitLogin
+            onLogin = authViewModel::login,
+            onRegister = authViewModel::register
         )
     }
 }
@@ -88,7 +95,66 @@ private fun LoadingScreen() {
 }
 
 @Composable
-private fun MainNavigation(onLogout: () -> Unit) {
+private fun AuthNavigation(
+    state: ni.edu.uam.mindfulapp.viewmodel.AuthUiState,
+    onLogin: (String, String) -> Unit,
+    onRegister: (String, String, String, android.net.Uri?) -> Unit
+) {
+    val navController = rememberNavController()
+    NavHost(
+        navController = navController,
+        startDestination = Screen.Login.route,
+        modifier = Modifier.fillMaxSize(),
+        enterTransition = {
+            fadeIn(tween(250)) + slideInHorizontally(
+                animationSpec = tween(250),
+                initialOffsetX = { fullWidth -> fullWidth }
+            )
+        },
+        exitTransition = {
+            fadeOut(tween(250)) + slideOutHorizontally(
+                animationSpec = tween(250),
+                targetOffsetX = { fullWidth -> -fullWidth }
+            )
+        },
+        popEnterTransition = {
+            fadeIn(tween(250)) + slideInHorizontally(
+                animationSpec = tween(250),
+                initialOffsetX = { fullWidth -> -fullWidth }
+            )
+        },
+        popExitTransition = {
+            fadeOut(tween(250)) + slideOutHorizontally(
+                animationSpec = tween(250),
+                targetOffsetX = { fullWidth -> fullWidth }
+            )
+        }
+    ) {
+        composable(Screen.Login.route) {
+            LoginScreen(
+                state = state,
+                onLogin = onLogin,
+                onOpenRegister = { navController.navigate(Screen.Register.route) }
+            )
+        }
+        composable(Screen.Register.route) {
+            RegisterScreen(
+                state = state,
+                onRegister = onRegister,
+                onBackToLogin = { navController.popBackStack() }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MainNavigation(
+    currentUserName: String,
+    currentAvatarPath: String?,
+    currentUser: ni.edu.uam.mindfulapp.model.UserAccount?,
+    onLogout: () -> Unit,
+    onUpdateProfile: (String, String, String, String, android.net.Uri?, (Boolean) -> Unit) -> Unit
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -139,7 +205,11 @@ private fun MainNavigation(onLogout: () -> Unit) {
             }
         ) {
             composable(Screen.Home.route) {
-                HomeScreen(navController = navController)
+                HomeScreen(
+                    navController = navController,
+                    currentUserName = currentUserName,
+                    currentAvatarPath = currentAvatarPath
+                )
             }
             composable(
                 route = Screen.Detail.route,
@@ -151,7 +221,12 @@ private fun MainNavigation(onLogout: () -> Unit) {
                 )
             }
             composable(Screen.Profile.route) {
-                ProfileScreen(navController = navController, onLogout = onLogout)
+                ProfileScreen(
+                    navController = navController,
+                    currentUser = currentUser,
+                    onLogout = onLogout,
+                    onSaveProfile = onUpdateProfile
+                )
             }
         }
     }

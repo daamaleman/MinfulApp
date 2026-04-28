@@ -6,13 +6,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,8 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +44,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ni.edu.uam.mindfulapp.components.AuthBubbles
+import ni.edu.uam.mindfulapp.components.MindfulLogo
 import ni.edu.uam.mindfulapp.ui.theme.DarkBg
 import ni.edu.uam.mindfulapp.ui.theme.DarkCard
 import ni.edu.uam.mindfulapp.ui.theme.DarkSurface
@@ -58,9 +59,8 @@ import ni.edu.uam.mindfulapp.viewmodel.AuthUiState
 @Composable
 fun LoginScreen(
     state: AuthUiState,
-    onEmailChange: (String) -> Unit,
-    onPasswordChange: (String) -> Unit,
-    onLogin: () -> Unit
+    onLogin: (String, String) -> Unit,
+    onOpenRegister: () -> Unit
 ) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
@@ -70,33 +70,23 @@ fun LoginScreen(
         label = "loginFade"
     )
     val gradient = Brush.linearGradient(listOf(Purple500, Purple700))
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var localError by remember { mutableStateOf<String?>(null) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(DarkBg)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 28.dp)
             .alpha(alpha)
     ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .size(180.dp)
-                .clip(CircleShape)
-                .background(Brush.radialGradient(listOf(Purple500.copy(alpha = 0.18f), Color.Transparent)))
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(top = 72.dp)
-                .size(120.dp)
-                .clip(CircleShape)
-                .background(Brush.radialGradient(listOf(Purple700.copy(alpha = 0.14f), Color.Transparent)))
-        )
+        AuthBubbles()
 
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
@@ -108,21 +98,7 @@ fun LoginScreen(
                 letterSpacing = 2.sp
             )
 
-            Box(
-                modifier = Modifier
-                    .size(84.dp)
-                    .shadow(18.dp, RoundedCornerShape(28.dp))
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(gradient),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "M",
-                    color = TextPrimary,
-                    fontSize = 34.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
+            MindfulLogo(modifier = Modifier.size(118.dp))
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -157,7 +133,7 @@ fun LoginScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Tu sesión se guardará en el almacenamiento interno del dispositivo.",
+                        text = "Usa el usuario que registraste en este teléfono.",
                         color = TextMuted,
                         fontSize = 11.sp,
                         lineHeight = 16.sp
@@ -165,10 +141,12 @@ fun LoginScreen(
 
                     OutlinedTextField(
                         modifier = Modifier.fillMaxWidth(),
-                        value = state.email,
-                        onValueChange = onEmailChange,
+                        value = email,
+                        onValueChange = {
+                            email = it
+                            localError = null
+                        },
                         singleLine = true,
-                        isError = state.emailError != null,
                         label = { Text("Correo electrónico") },
                         leadingIcon = { Icon(imageVector = Icons.Default.MailOutline, contentDescription = null) },
                         shape = RoundedCornerShape(16.dp),
@@ -188,20 +166,15 @@ fun LoginScreen(
                             errorContainerColor = DarkSurface
                         )
                     )
-                    if (state.emailError != null) {
-                        Text(
-                            text = state.emailError,
-                            color = Color(0xFFFC5C5C),
-                            fontSize = 10.sp
-                        )
-                    }
 
                     OutlinedTextField(
                         modifier = Modifier.fillMaxWidth(),
-                        value = state.password,
-                        onValueChange = onPasswordChange,
+                        value = password,
+                        onValueChange = {
+                            password = it
+                            localError = null
+                        },
                         singleLine = true,
-                        isError = state.passwordError != null,
                         label = { Text("Contraseña") },
                         leadingIcon = { Icon(imageVector = Icons.Default.Lock, contentDescription = null) },
                         visualTransformation = PasswordVisualTransformation(),
@@ -222,11 +195,13 @@ fun LoginScreen(
                             errorContainerColor = DarkSurface
                         )
                     )
-                    if (state.passwordError != null) {
+
+                    if (localError != null) {
                         Text(
-                            text = state.passwordError,
+                            text = localError.orEmpty(),
                             color = Color(0xFFFC5C5C),
-                            fontSize = 10.sp
+                            fontSize = 10.sp,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
 
@@ -241,14 +216,17 @@ fun LoginScreen(
                     }
 
                     Button(
-                        onClick = onLogin,
+                        onClick = {
+                            when {
+                                email.isBlank() -> localError = "Ingresa tu correo"
+                                password.length < 6 -> localError = "La contraseña debe tener al menos 6 caracteres"
+                                else -> onLogin(email.trim(), password)
+                            }
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
-                            .shadow(14.dp, RoundedCornerShape(16.dp))
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(gradient),
-                        enabled = !state.isSubmitting,
+                            .height(52.dp),
+                        enabled = !state.isBusy,
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.Transparent,
@@ -258,32 +236,49 @@ fun LoginScreen(
                         ),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                     ) {
-                        if (state.isSubmitting) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = TextPrimary
-                            )
-                        } else {
-                            Text(
-                                text = "INICIAR SESIÓN",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 1.6.sp
-                            )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .background(gradient),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (state.isBusy) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = TextPrimary
+                                )
+                            } else {
+                                Text(
+                                    text = "INICIAR SESIÓN",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 1.6.sp
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            TextButton(onClick = { /* local demo */ }) {
+            Row(horizontalArrangement = Arrangement.Center) {
                 Text(
-                    text = "Diseño mínimo · validación local · sin backend",
+                    text = "¿No tienes cuenta? ",
                     color = TextMuted,
-                    fontSize = 10.sp,
-                    textAlign = TextAlign.Center
+                    fontSize = 11.sp
                 )
+                TextButton(onClick = onOpenRegister) {
+                    Text(
+                        text = "Crear cuenta",
+                        color = Purple500,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }
